@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-11-24** for host-specific secret decryption eligibility.
+Last reviewed: **2026-11-29** for the external DN42 endpoint relay.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -90,6 +90,15 @@ replaces the former `GEMINI.md`.
 - Is a Tailscale exit node and advertises `192.168.114.0/24` and `fd00::/8`.
   nginx includes Tailscale-only HTTPS listener(s), waits for `tailscale0`, and
   uses agenix TLS material. DN42 uses WireGuard peers and BIRD route filters.
+- `scripts/setup-tencent-dn42-relay.sh` manages an external Debian/UFW relay
+  on `tencent-sh` to rin over Tailscale, for the cryolitia and ggh peers. It is
+  separate from the flake and requires explicit `--apply`. Applied on 2026-11-29;
+  public UDP probes confirmed ingress and forwarding onto Tailscale for both
+  ports. The original DDNS endpoint remains the primary connection; these
+  IPv4 endpoints are optional alternatives for peers with IPv6 connectivity
+  problems. Existing peer settings remain unchanged; real WireGuard/BGP
+  verification through the relay is pending until a peer chooses it. See
+  `docs/dn42/README.md` for architecture. Keep IP addresses out of DN42 READMEs.
 - Uses `nvidiaPackages.legacy_580`, a custom `memmap` boot parameter, and a
   oneshot service enabling C3/C6 CPU idle states. Treat kernel, driver, and
   boot changes as one compatibility unit.

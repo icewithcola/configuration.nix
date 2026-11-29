@@ -10,3 +10,9 @@
 niri = home + nixos
 
 包括了 niri + 启动 waybar + swaylock
+
+## DN42
+
+The original DDNS connection remains primary. An optional public IPv4 relay
+through `tencent-sh` and Tailscale supports peers with IPv6 connectivity problems.
+See the [DN42 architecture README](docs/dn42/README.md).
