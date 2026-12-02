@@ -50,8 +50,8 @@ in
       default_config = { };
       homeassistant.internal_url = "https://ha.home.lolicon.cyou";
 
-      # Xiaomi reports lifetime energy counters. Derive calendar-month meters so
-      # the dashboard shows energy used during the current month in kWh.
+      # Derive calendar-month meters from Xiaomi energy counters so the
+      # dashboard shows energy used during the current month in kWh.
       utility_meter = {
         air_conditioner_socket_monthly_energy = {
           source = "sensor.dlx_cn_2025609472_deim02_power_consumption_p_3_1";
@@ -59,6 +59,14 @@ in
           unique_id = "air_conditioner_socket_monthly_energy";
           cycle = "monthly";
           periodically_resetting = false;
+        };
+        dryer_socket_monthly_energy = {
+          source = "sensor.xiaomi_cn_2247114190_04_power_consumption_p_11_1";
+          name = "Dryer socket monthly energy";
+          unique_id = "dryer_socket_monthly_energy";
+          cycle = "monthly";
+          # Accept counter resets as well as cumulative readings from this model.
+          periodically_resetting = true;
         };
         rack_monthly_energy = {
           source = "sensor.dlx_cn_2026022406_deim01_power_consumption_p_3_1";

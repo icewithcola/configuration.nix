@@ -49,6 +49,10 @@ views:
                 name: 空调插座
                 show_state: true
               - type: entity
+                entity: switch.xiaomi_cn_2247114190_04_on_p_2_1
+                name: 阳台插座
+                show_state: true
+              - type: entity
                 entity: switch.zhimi_cn_977277023_rma3_on_p_2_1
                 name: 空气净化器
                 show_state: true
@@ -57,6 +61,14 @@ views:
             name: 空调插座
             icon: mdi:power-socket-cn
             color: light-blue
+            vertical: true
+            tap_action:
+              action: toggle
+          - type: tile
+            entity: switch.xiaomi_cn_2247114190_04_on_p_2_1
+            name: 阳台插座（烘干机）
+            icon: mdi:tumble-dryer
+            color: amber
             vertical: true
             tap_action:
               action: toggle
@@ -112,6 +124,13 @@ views:
             hours_to_show: 24
             detail: 2
           - type: sensor
+            entity: sensor.xiaomi_cn_2247114190_04_electric_power_p_11_2
+            name: 烘干机功率
+            icon: mdi:tumble-dryer
+            graph: line
+            hours_to_show: 24
+            detail: 2
+          - type: sensor
             entity: sensor.dlx_cn_2026022406_deim01_electric_power_p_3_2
             name: 机柜功率
             icon: mdi:server
@@ -121,6 +140,11 @@ views:
           - type: tile
             entity: sensor.air_conditioner_socket_monthly_energy
             name: 空调本月用电
+            icon: mdi:calendar-month
+            color: amber
+          - type: tile
+            entity: sensor.dryer_socket_monthly_energy
+            name: 烘干机本月用电
             icon: mdi:calendar-month
             color: amber
           - type: tile
@@ -193,6 +217,10 @@ views:
           - type: tile
             entity: sensor.dlx_cn_2025609472_deim02_fault_p_2_3
             name: 空调插座状态
+            icon: mdi:power-plug-battery-outline
+          - type: tile
+            entity: sensor.xiaomi_cn_2247114190_04_fault_p_2_3
+            name: 阳台插座状态
             icon: mdi:power-plug-battery-outline
 
   - title: 卧室
@@ -370,6 +398,67 @@ views:
             color: orange
           - type: sensor
             entity: sensor.dlx_cn_2026022406_deim01_electric_power_p_3_2
+            name: 过去 24 小时
+            icon: mdi:chart-line
+            graph: line
+            hours_to_show: 24
+            detail: 2
+
+  - title: 阳台
+    path: balcony
+    icon: mdi:balcony
+    show_icon_and_title: true
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        background:
+          color: "#EAF4FF"
+          opacity: 60
+        cards:
+          - type: heading
+            heading: 阳台插座（烘干机）
+            icon: mdi:tumble-dryer
+            badges:
+              - type: entity
+                entity: sensor.xiaomi_cn_2247114190_04_electric_power_p_11_2
+                name: 当前功率
+                show_state: true
+          - type: tile
+            entity: switch.xiaomi_cn_2247114190_04_on_p_2_1
+            name: 电源
+            icon: mdi:power
+            color: amber
+            vertical: true
+            tap_action:
+              action: toggle
+          - type: tile
+            entity: light.xiaomi_cn_2247114190_04_s_13_indicator_light
+            name: 指示灯
+            icon: mdi:led-on
+            color: light-blue
+            vertical: true
+            tap_action:
+              action: toggle
+          - type: tile
+            entity: sensor.xiaomi_cn_2247114190_04_fault_p_2_3
+            name: 插座状态
+            icon: mdi:shield-check
+      - type: grid
+        background:
+          color: "#FFF4D9"
+          opacity: 55
+        cards:
+          - type: heading
+            heading: 烘干机能耗
+            icon: mdi:lightning-bolt-circle
+          - type: tile
+            entity: sensor.dryer_socket_monthly_energy
+            name: 本月用电
+            icon: mdi:calendar-month
+            color: amber
+          - type: sensor
+            entity: sensor.xiaomi_cn_2247114190_04_electric_power_p_11_2
             name: 过去 24 小时
             icon: mdi:chart-line
             graph: line

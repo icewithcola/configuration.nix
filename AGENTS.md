@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-11-29** for the external DN42 endpoint relay.
+Last reviewed: **2026-12-02** for the Home Assistant dryer socket dashboard.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -78,6 +78,11 @@ replaces the former `GEMINI.md`.
 - The Nix-managed `Kagura's home` YAML dashboard is colocated with the host
   module in `hosts/rin/host-specific/home-assistant/`. The `机柜` section is
   monitoring-only and must never expose a power-off or other writable entity.
+- The dashboard includes `阳台插座` for the clothes dryer (`2247114190`,
+  `xiaomi.plug.04`), with controls, power, fault status, and monthly energy on
+  the home/balcony views. Its power and energy properties use MIoT service 11;
+  the monthly meter accepts source-counter resets. Live entity verification
+  and deployment of this addition are pending.
 - The adjacent `openwrt-traffic.nix` module polls the router at `192.168.114.1`
   over certificate-pinned ubus HTTPS using a read-only RPC account. Its password
   is agenix-managed for `hass`, encrypted only to rin's existing `kagura-nas`
