@@ -83,6 +83,7 @@ in
         serverAliases = [
           "rin.${baseName}"
           "rin-cm.${baseName}"
+          "intra-immich.${baseName}"
         ];
         locations."/" = {
           proxyPass = "http://127.0.0.1:2283/";
@@ -105,7 +106,6 @@ in
         serverAliases = [
           "store.${baseName}"
           "store-cm.${baseName}"
-          "intra-immich.${baseName}"
         ];
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
