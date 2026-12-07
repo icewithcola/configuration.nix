@@ -105,6 +105,7 @@ in
         serverAliases = [
           "store.${baseName}"
           "store-cm.${baseName}"
+          "intra-immich.${baseName}"
         ];
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
