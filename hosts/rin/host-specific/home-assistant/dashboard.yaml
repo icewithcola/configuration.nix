@@ -444,6 +444,26 @@ views:
             entity: sensor.xiaomi_cn_2247114190_04_fault_p_2_3
             name: 插座状态
             icon: mdi:shield-check
+          # MIoT service 8 runs these countdowns on the plug itself.
+          - type: entities
+            title: 烘干机定时
+            show_header_toggle: false
+            entities:
+              - entity: number.xiaomi_cn_2247114190_04_delay_on_timer_p_8_5
+                name: 通电延时
+              - entity: switch.xiaomi_cn_2247114190_04_delay_on_p_8_4
+                name: 定时通电
+                icon: mdi:timer-play-outline
+              - entity: sensor.xiaomi_cn_2247114190_04_delay_on_left_timer_p_8_8
+                name: 通电剩余时间
+              - type: divider
+              - entity: number.xiaomi_cn_2247114190_04_delay_off_timer_p_8_7
+                name: 断电延时
+              - entity: switch.xiaomi_cn_2247114190_04_delay_off_p_8_6
+                name: 定时断电
+                icon: mdi:timer-stop-outline
+              - entity: sensor.xiaomi_cn_2247114190_04_delay_off_left_timer_p_8_9
+                name: 断电剩余时间
       - type: grid
         background:
           color: "#FFF4D9"

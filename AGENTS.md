@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-12-02** for the Home Assistant dryer socket dashboard.
+Last reviewed: **2026-12-13** for the Home Assistant dryer socket dashboard.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -81,8 +81,10 @@ replaces the former `GEMINI.md`.
 - The dashboard includes `阳台插座` for the clothes dryer (`2247114190`,
   `xiaomi.plug.04`), with controls, power, fault status, and monthly energy on
   the home/balcony views. Its power and energy properties use MIoT service 11;
-  the monthly meter accepts source-counter resets. Live entity verification
-  and deployment of this addition are pending.
+  the monthly meter accepts source-counter resets. The balcony view exposes
+  the plug's separate delayed-on and delayed-off timers from MIoT service 8,
+  with delay settings, enable switches, and remaining time. Live entity
+  verification and deployment are pending.
 - The adjacent `openwrt-traffic.nix` module polls the router at `192.168.114.1`
   over certificate-pinned ubus HTTPS using a read-only RPC account. Its password
   is agenix-managed for `hass`, encrypted only to rin's existing `kagura-nas`
