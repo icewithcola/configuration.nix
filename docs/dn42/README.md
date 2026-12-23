@@ -56,3 +56,23 @@ The router is managed by the NixOS flake. The external relay runs Debian with
 UFW and is managed separately by the installer. Its default `--check` mode
 validates the proposed rules; `--apply` installs them with backups. Cloud
 firewall rules and tailnet policy must permit the relay traffic.
+
+## ROA updates
+
+`dn42-roa-update.timer` on `rin` fetches the IPv6 ROA list from Burble hourly,
+with an additional run five minutes after boot. The updater validates the
+download and candidate BIRD configuration before replacing the persistent
+include file under `/var/lib/dn42-roa/` and reloading BIRD. Its BGP IPv6 import
+tables allow automatic revalidation when the ROA table changes.
+
+The checked-in ROA snapshot seeds the persistent file on first activation.
+Later activations preserve the downloaded list, and failed updates retain the
+previous list. Routine updates need no Git operation or system rebuild.
+
+To request an immediate update and inspect the result, run on `rin`:
+
+```sh
+sudo systemctl start dn42-roa-update.service
+journalctl -u dn42-roa-update.service -n 50
+sudo birdc show route table dn42_roa count
+```

@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-12-13** for the Home Assistant dryer socket dashboard.
+Last reviewed: **2026-12-18** for automatic DN42 ROA updates.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -97,6 +97,11 @@ replaces the former `GEMINI.md`.
 - Is a Tailscale exit node and advertises `192.168.114.0/24` and `fd00::/8`.
   nginx includes Tailscale-only HTTPS listener(s), waits for `tailscale0`, and
   uses agenix TLS material. DN42 uses WireGuard peers and BIRD route filters.
+- The DN42 IPv6 ROA updater runs hourly and five minutes after boot via a
+  systemd timer. It validates downloads from Burble, atomically replaces the
+  persistent BIRD include under `/var/lib/dn42-roa/`, and reloads BIRD.
+  The repository snapshot seeds the file only on first activation. IPv6 BGP
+  import tables allow automatic route revalidation. Deployment is pending.
 - `scripts/setup-tencent-dn42-relay.sh` manages an external Debian/UFW relay
   on `tencent-sh` to rin over Tailscale, for the cryolitia and ggh peers. It is
   separate from the flake and requires explicit `--apply`. Applied on 2026-11-29;
