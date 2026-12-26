@@ -100,7 +100,25 @@
       settings.General.GreeterEnvironment = "QT_WAYLAND_SHELL_INTEGRATION=layer-shell,LC_TIME=en_GB.UTF-8";
     };
     desktopManager.plasma6.enable = true;
+    keyd = {
+      enable = true;
+      keyboards.default = {
+        ids = [ "*" ];
+        settings.main = {
+          capslock = "layer(control)";
+          leftcontrol = "capslock";
+        };
+      };
+    };
   };
+
+  # Treat keyd's virtual keyboard as internal so libinput keeps disable-while-typing (dwt) working.
+  environment.etc."libinput/local-overrides.quirks".text = ''
+    [keyd virtual keyboard]
+    MatchUdevType=keyboard
+    MatchName=keyd virtual keyboard
+    AttrKeyboardIntegration=internal
+  '';
 
   programs = {
     zsh.enable = true;
