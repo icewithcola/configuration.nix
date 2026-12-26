@@ -1,0 +1,111 @@
+From ecec43c9eda51bfb257a29ac1cd530c41d70c2a3 Mon Sep 17 00:00:00 2001
+From: Daniil Khokhlov <mister.xoxlow2016@yandex.ru>
+Date: Sun, 1 Nov 2026 20:28:12 +0300
+Subject: [PATCH 2/4] goodixtls: forward a cancelled TLS-established command
+
+on_tls_successfully_established() passed NULL to the ready callback to swallow
+the command's deliberate 10 ms timeout, but goodix_cancel_pending_command()
+completes through the same path, so a cancel landing in that window was dropped
+and the verify SSM walked on to VERIFY_SCAN to wait for a finger nobody would
+cancel again. Dropping the error leaked it as well.
+
+Origin: https://github.com/iHat3Microsoft/libfprint/commit/ecec43c9eda51bfb257a29ac1cd530c41d70c2a3
+(review follow-up to https://github.com/buxel/libfprint/pull/3)
+---
+ libfprint/drivers/goodixtls/goodix.c | 17 ++++++++++++---
+ tests/test-goodixtls.c               | 48 ++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 62 insertions(+), 3 deletions(-)
+
+diff --git a/libfprint/drivers/goodixtls/goodix.c b/libfprint/drivers/goodixtls/goodix.c
+index b841021..2f4d9c4 100644
+--- a/libfprint/drivers/goodixtls/goodix.c
++++ b/libfprint/drivers/goodixtls/goodix.c
+@@ -1006,9 +1006,20 @@ on_tls_successfully_established(FpDevice *dev, gpointer user_data, GError *error
+   fp_dbg("HANDSHAKE DONE");
+   FpiDeviceGoodixTls *self = FPI_DEVICE_GOODIXTLS(dev);
+   FpiDeviceGoodixTlsPrivate *priv = fpi_device_goodixtls_get_instance_private(self);
+-  ((GoodixNoneCallback)priv->tls_ready_callback->callback)(
+-      dev, priv->tls_ready_callback->user_data, NULL);
+-  g_clear_pointer(&priv->tls_ready_callback, g_free);
++  GoodixCallbackInfo *callback = g_steal_pointer(&priv->tls_ready_callback);
++
++  /* This command normally ends in its 10 ms timeout, so only a cancellation
++   * is a real error here; dropping it would send the SSM on to FDT_DOWN. */
++  if (error && !g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++    g_clear_error(&error);
++
++  if (callback)
++    {
++      ((GoodixNoneCallback)callback->callback)(dev, callback->user_data, error);
++      g_free(callback);
++    }
++  else
++    g_clear_error(&error);
+ }
+ static void
+ tls_handshake_done(FpiSsm *ssm, FpDevice *dev, GError *error)
+diff --git a/tests/test-goodixtls.c b/tests/test-goodixtls.c
+index f933650..80cfdb3 100644
+--- a/tests/test-goodixtls.c
++++ b/tests/test-goodixtls.c
+@@ -99,6 +99,52 @@ test_tls_failure (void)
+   g_assert_cmpuint (calls, ==, 1);
+ }
+
++typedef struct
++{
++  guint   calls;
++  GError *error;
++} TlsReadyResult;
++
++static void
++tls_ready (FpDevice *dev, gpointer user_data, GError *error)
++{
++  TlsReadyResult *result = user_data;
++
++  result->calls++;
++  g_clear_error (&result->error);
++  result->error = error;
++}
++
++static void
++test_tls_established (gconstpointer user_data)
++{
++  g_autoptr(FpDevice) dev = g_object_new (test_goodix_device_get_type (), NULL);
++  FpiDeviceGoodixTlsPrivate *priv = fpi_device_goodixtls_get_instance_private (
++      FPI_DEVICE_GOODIXTLS (dev));
++  gboolean cancel = GPOINTER_TO_INT (user_data);
++  TlsReadyResult result = { 0 };
++
++  /* State left by goodix_send_tls_successfully_established(): waiting for an
++   * ACK that never comes, so it normally completes through its 10 ms timeout. */
++  priv->tls_ready_callback = goodix_make_cb_info (G_CALLBACK (tls_ready), &result);
++  priv->ack = TRUE;
++  priv->callback = goodix_receive_none;
++  priv->user_data = goodix_make_cb_info (G_CALLBACK (on_tls_successfully_established), NULL);
++
++  if (cancel)
++    goodix_cancel_pending_command (dev);
++  else
++    goodix_receive_timeout_cb (dev, NULL);
++
++  g_assert_cmpuint (result.calls, ==, 1);
++  g_assert_null (priv->tls_ready_callback);
++  if (cancel)
++    g_assert_error (result.error, G_IO_ERROR, G_IO_ERROR_CANCELLED);
++  else
++    g_assert_no_error (result.error);
++  g_clear_error (&result.error);
++}
++
+ int
+ main (int argc, char **argv)
+ {
+@@ -107,5 +153,7 @@ main (int argc, char **argv)
+   g_test_add_data_func ("/goodixtls/cancel/ack", GUINT_TO_POINTER (1), test_cancel_command);
+   g_test_add_data_func ("/goodixtls/cancel/reply", GUINT_TO_POINTER (2), test_cancel_command);
+   g_test_add_func ("/goodixtls/tls/failure", test_tls_failure);
++  g_test_add_data_func ("/goodixtls/tls/established/timeout", GINT_TO_POINTER (FALSE), test_tls_established);
++  g_test_add_data_func ("/goodixtls/tls/established/cancel", GINT_TO_POINTER (TRUE), test_tls_established);
+   return g_test_run ();
+ }

@@ -1,0 +1,121 @@
+From 73ed57f9c8c65b9592d110f763d87406c92a0776 Mon Sep 17 00:00:00 2001
+From: VibeProgramm <aleksey16.11.2000@gmail.com>
+Date: Mon, 12 Oct 2026 14:56:27 +0300
+Subject: [PATCH 3/4] goodixtls: stop read-loop resubmit spin on USB errors
+
+goodix_receive_data_cb() resubmitted a new bulk transfer on every
+error with no limit. A gone device (LIBUSB_ERROR_NO_DEVICE, -4)
+fails each resubmission immediately, spinning one CPU core at 100%,
+spamming the journal and pinning fprintd on the D-Bus name so no new
+instance can claim the device for auth (only kill -9 helped).
+
+Fail the pending command after 5 consecutive errors (or immediately
+on NO_DEVICE) via goodix_receive_done() so the SSM terminates and
+fprintd can go idle. Stop the loop (inited = FALSE) so the next
+activate run restarts it cleanly. Warn once, debug after that.
+
+goodix_start_read_loop() and goodix_dev_init() reset the counter.
+
+Origin: https://github.com/buxel/libfprint/pull/1 (rebased onto 8c367409 as
+https://github.com/iHat3Microsoft/libfprint/commit/73ed57f9c8c65b9592d110f763d87406c92a0776)
+---
+ libfprint/drivers/goodixtls/goodix.c | 52 ++++++++++++++++++++++++++--
+ 1 file changed, 50 insertions(+), 2 deletions(-)
+
+diff --git a/libfprint/drivers/goodixtls/goodix.c b/libfprint/drivers/goodixtls/goodix.c
+index 2f4d9c4..d9e2b6b 100644
+--- a/libfprint/drivers/goodixtls/goodix.c
++++ b/libfprint/drivers/goodixtls/goodix.c
+@@ -50,6 +50,12 @@ typedef struct
+
+   GCancellable *transfer_cancel_tkn;
+   gboolean inited;
++
++  /* Consecutive bulk-transfer failures in the read loop. Used to break
++   * out of the resubmit cycle when the device is gone instead of
++   * spinning at 100% CPU (see goodix_receive_data_cb). Reset on every
++   * successful transfer and when the loop is (re)started. */
++  guint consecutive_errors;
+ } FpiDeviceGoodixTlsPrivate;
+
+ G_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE(FpiDeviceGoodixTls, fpi_device_goodixtls,
+@@ -414,6 +420,12 @@ goodix_receive_pack(FpDevice *dev, guint8 *data, guint32 length)
+   priv->length = 0;
+ }
+
++/* Give up the read loop after this many consecutive transfer failures
++ * and fail the pending command instead of resubmitting forever. A gone
++ * device fails every resubmitted transfer immediately, which used to
++ * spin one CPU core at 100% and pin fprintd on the D-Bus name. */
++#define GOODIX_MAX_CONSECUTIVE_ERRORS 5
++
+ static void
+ goodix_receive_data_cb(FpiUsbTransfer *transfer, FpDevice *dev, gpointer user_data,
+                        GError *error)
+@@ -429,14 +441,48 @@ goodix_receive_data_cb(FpiUsbTransfer *transfer, FpDevice *dev, gpointer user_da
+     }
+   if (error)
+     {
+-      /* Warn about error and free it. */
+-      fp_warn("Receive data error: %s", error->message);
++      gboolean fatal;
++
++      priv->consecutive_errors++;
++      fatal = (priv->consecutive_errors >= GOODIX_MAX_CONSECUTIVE_ERRORS)
++              || g_error_matches(error, G_USB_DEVICE_ERROR,
++                                 G_USB_DEVICE_ERROR_NO_DEVICE);
++
++      /* Warn once, debug after that: a dead device used to spam the
++       * journal with hundreds of identical warnings per second. */
++      if (priv->consecutive_errors == 1)
++        fp_warn("Receive data error: %s", error->message);
++      else
++        fp_dbg("Receive data error (%u in a row): %s",
++               priv->consecutive_errors, error->message);
++
++      if (fatal)
++        {
++          /* Stop the loop so the next activate run starts it over
++           * cleanly via goodix_start_read_loop(). */
++          priv->inited = FALSE;
++          priv->consecutive_errors = 0;
++
++          if (priv->ack || priv->reply)
++            {
++              /* Fail the pending command (goodix_receive_done takes
++               * ownership of the error) so the SSM terminates and
++               * fprintd can go idle instead of hanging. */
++              goodix_receive_done(dev, NULL, 0, error);
++            }
++          else
++            {
++              g_error_free(error);
++            }
++          return;
++        }
+       g_error_free(error);
+
+       /* Retry receiving data and return. */
+       goodix_receive_data(dev);
+       return;
+     }
++  priv->consecutive_errors = 0;
+
+   goodix_receive_pack(dev, transfer->buffer, transfer->actual_length);
+
+@@ -472,6 +518,7 @@ goodix_start_read_loop(FpDevice *dev)
+     return;
+   else
+     priv->inited = TRUE;
++  priv->consecutive_errors = 0;
+   if (g_cancellable_is_cancelled(priv->transfer_cancel_tkn))
+     g_cancellable_reset(priv->transfer_cancel_tkn);
+
+@@ -898,6 +945,7 @@ goodix_dev_init(FpDevice *dev, GError **error)
+   priv->data = NULL;
+   priv->length = 0;
+   priv->transfer_cancel_tkn = g_cancellable_new();
++  priv->consecutive_errors = 0;
+
+   return g_usb_device_claim_interface(fpi_device_get_usb_device(dev), class->interface, 0,
+                                       error);

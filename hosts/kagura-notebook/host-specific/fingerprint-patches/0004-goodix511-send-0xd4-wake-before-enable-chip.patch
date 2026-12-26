@@ -1,0 +1,126 @@
+From 43e5dd076c40a929f3ca812bbdd649a20f0c3148 Mon Sep 17 00:00:00 2001
+From: Hans Jakob Emmel <547867+hjemmel@users.noreply.github.com>
+Date: Thu, 15 Oct 2026 18:23:42 +1100
+Subject: [PATCH 4/4] goodixtls: goodix511: send 0xd4 wake before enable_chip
+
+Some Huawei units (MateBook D 14, NBLK-WAX9X; also MagicBook NBLL-WXX9)
+ignore every bulk command after power-up until they receive 0xd4
+(TLS_SUCCESSFULLY_ESTABLISHED, 2-byte zero payload). Activation then
+stalls on enable_chip with "Command timed out: 0x96". This happens on
+the shipped Huawei firmware (GF_ST411SEC_APP_12118) and still on
+GF_ST411SEC_APP_12117 after provisioning with goodix-fp-dump. A reboot
+keeps the sensor powered, so the failure shows up after a deep suspend,
+which does power it off. The same quirk is documented for the 27c6:5125.
+
+Send 0xd4 with a 1 s timeout between the first nop and enable_chip,
+followed by another nop, matching the sequence that wakes the device.
+The wake is best-effort: if it isn't ACKed, activation continues, so
+units that don't need it behave as before. Cancellation and device
+removal errors still abort activation cleanly.
+
+Origin: https://github.com/buxel/libfprint/pull/5 (commit 43e5dd076c40a929f3ca812bbdd649a20f0c3148),
+with check_wake() hardened to propagate G_IO_ERROR_CANCELLED and
+G_USB_DEVICE_ERROR_NO_DEVICE when composed with PR #1 and PR #3.
+---
+ libfprint/drivers/goodixtls/goodix.c    | 14 ++++++++++++++
+ libfprint/drivers/goodixtls/goodix.h    |  5 +++++
+ libfprint/drivers/goodixtls/goodix511.c | 30 ++++++++++++++++++++++++++++++
+ 3 files changed, 49 insertions(+)
+
+diff --git a/libfprint/drivers/goodixtls/goodix.c b/libfprint/drivers/goodixtls/goodix.c
+index d9e2b6b..9b5c34a 100644
+--- a/libfprint/drivers/goodixtls/goodix.c
++++ b/libfprint/drivers/goodixtls/goodix.c
+@@ -879,6 +879,20 @@ goodix_send_tls_successfully_established(FpDevice *dev, GoodixNoneCallback callb
+                        goodix_make_cb_info (G_CALLBACK (callback), user_data));
+ }
+
++void
++goodix_send_wake(FpDevice *dev, GoodixNoneCallback callback, gpointer user_data)
++{
++  GoodixNone payload = {};
++
++  /* Same command as above, but sent before enable_chip and given time to
++   * be ACKed over the plain protocol channel, as the device does after
++   * power-up (observed on Huawei 5110, also documented for the 5125). */
++  goodix_send_protocol(dev, GOODIX_CMD_TLS_SUCCESSFULLY_ESTABLISHED,
++                       (guint8 *)&payload, sizeof(payload), NULL, TRUE, 1000, FALSE,
++                       callback ? goodix_receive_none : NULL,
++                       goodix_make_cb_info (G_CALLBACK (callback), user_data));
++}
++
+ void
+ goodix_send_read_otp(FpDevice *dev, GoodixDefaultCallback callback, gpointer user_data)
+ {
+diff --git a/libfprint/drivers/goodixtls/goodix.h b/libfprint/drivers/goodixtls/goodix.h
+index b732c9c..4523927 100644
+--- a/libfprint/drivers/goodixtls/goodix.h
++++ b/libfprint/drivers/goodixtls/goodix.h
+@@ -167,6 +167,11 @@ void
+ goodix_send_tls_successfully_established(FpDevice *dev, GoodixNoneCallback callback,
+                                          gpointer user_data);
+
++/* Pre-activation wake (0xd4 with a 2-byte zero payload).  Some Huawei
++ * 51xx units ignore enable_chip after power-up until they receive this. */
++void
++goodix_send_wake(FpDevice *dev, GoodixNoneCallback callback, gpointer user_data);
++
+ /* Write a preset PSK to the device.
+  * May not work on all firmware versions. */
+ void
+diff --git a/libfprint/drivers/goodixtls/goodix511.c b/libfprint/drivers/goodixtls/goodix511.c
+index f120b4a..e2a4b73 100644
+--- a/libfprint/drivers/goodixtls/goodix511.c
++++ b/libfprint/drivers/goodixtls/goodix511.c
+@@ -56,6 +56,8 @@ G_DEFINE_TYPE(FpiDeviceGoodixTls511, fpi_device_goodixtls511,
+ enum activate_states
+ {
+   ACTIVATE_READ_AND_NOP,
++  ACTIVATE_WAKE,
++  ACTIVATE_WAKE_NOP,
+   ACTIVATE_ENABLE_CHIP,
+   ACTIVATE_NOP,
+   ACTIVATE_CHECK_FW_VER,
+@@ -137,6 +139,27 @@ read_otp_callback(FpDevice *dev, guint8 *data, guint16 len, gpointer ssm, GError
+ /* Activation state machine                                                   */
+ /* -------------------------------------------------------------------------- */
+
++/* The wake is best-effort: units that don't need it may not ACK it, so a
++ * timeout or NACK here must not abort activation.  Cancellation and device
++ * removal still abort immediately so fprintd cannot hang. */
++static void
++check_wake(FpDevice *dev, gpointer user_data, GError *error)
++{
++  if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED)
++      || g_error_matches(error, G_USB_DEVICE_ERROR, G_USB_DEVICE_ERROR_NO_DEVICE))
++    {
++      fpi_ssm_mark_failed(user_data, error);
++      return;
++    }
++  if (error)
++    {
++      fp_dbg("Wake (0xd4) not acknowledged, continuing: %s", error->message);
++      g_error_free(error);
++    }
++
++  fpi_ssm_next_state(user_data);
++}
++
+ static void
+ activate_run_state(FpiSsm *ssm, FpDevice *dev)
+ {
+@@ -149,6 +172,14 @@ activate_run_state(FpiSsm *ssm, FpDevice *dev)
+       goodix_send_nop(dev, goodixtls5xx_check_none, ssm);
+       break;
+
++    case ACTIVATE_WAKE:
++      goodix_send_wake(dev, check_wake, ssm);
++      break;
++
++    case ACTIVATE_WAKE_NOP:
++      goodix_send_nop(dev, goodixtls5xx_check_none, ssm);
++      break;
++
+     case ACTIVATE_ENABLE_CHIP:
+       goodix_send_enable_chip(dev, TRUE, goodixtls5xx_check_none, ssm);
+       break;

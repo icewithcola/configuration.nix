@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-12-18** for automatic DN42 ROA updates.
+Last reviewed: **2026-12-26** for `kagura-notebook` fingerprint authentication.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -50,6 +50,24 @@ replaces the former `GEMINI.md`.
 - Home Manager enables the GUI, development, and network package sets.
 - Tailscale is a client in the `dace-teeth` tailnet. Its auth key comes from
   agenix.
+- Fingerprint authentication (`hosts/kagura-notebook/host-specific/fingerprint.nix`)
+  uses a host-local `buxel/libfprint` (`goodixtls511`) override for the Goodix
+  GF511 (`27c6:5110`) sensor with `services.fprintd.enablePam = false`, plus
+  audited patches under `hosts/kagura-notebook/host-specific/fingerprint-patches/`
+  adding the pre-activation `0xd4` wake required by Huawei `NBLL-WXX9` after
+  power-up/deep suspend/failed TLS (`buxel/libfprint#5`, hardened for cancel and
+  `NO_DEVICE`), cancellation and TLS-failure completion (`buxel/libfprint#3` and
+  `iHat3Microsoft/libfprint@ecec43c9`), and read-loop USB-error termination
+  (`buxel/libfprint#1`).
+  Fingerprint auth is enabled on Plasma 6 lockscreen (`kde-fingerprint`), Niri
+  `swaylock` (password-first, empty Enter triggers fingerprint), `sudo`, and
+  `polkit-1`, while SDDM/`login` stays password-only so KWallet and GNOME
+  Keyring auto-unlock cleanly. `scripts/provision-goodix-5110.sh` (separate from
+  the flake; read-only `--probe` by default, explicit `--apply` for provisioning)
+  and `docs/fingerprint/README.md` cover one-time PSK/firmware provisioning and
+  usage. One-time PSK provisioning and initial enrollment/`sudo` auth were
+  verified on 2026-12-26; deploying the newly added `fingerprint-patches/` is
+  pending.
 
 ### `rin`
 
