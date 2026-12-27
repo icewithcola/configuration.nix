@@ -35,20 +35,47 @@
         response = "";
       };
       ensureProfiles.profiles = {
+        "rin-lan" = {
+          connection = {
+            id = "rin-lan";
+            type = "ethernet";
+            interface-name = "enp8s0";
+            autoconnect-priority = 100;
+          };
+          ipv4 = {
+            method = "auto";
+            route-metric = 50;
+          };
+          ipv6 = {
+            method = "auto";
+            route-metric = 50;
+            # J1900 uses Rin as its DN42 next hop.
+            address1 = "fdcb:dded:cbcc::1/64";
+          };
+        };
+
         "br-cm" = {
           connection = {
             id = "br-cm";
             type = "bridge";
             interface-name = "br-cm";
           };
-          ipv4.method = "auto";
+          ipv4 = {
+            method = "auto";
+            route-metric = 425;
+          };
+          ipv6 = {
+            method = "auto";
+            route-metric = 425;
+          };
         };
 
         "br-cm-slave" = {
           connection = {
             id = "br-cm-slave";
             type = "ethernet";
-            interface-name = "enp8s0";
+            interface-name = "enp7s0f1";
+            autoconnect-priority = 100;
             master = "br-cm";
             slave-type = "bridge";
           };
@@ -69,6 +96,8 @@
       "incus-admin"
       "docker"
       "libvirtd"
+      "video"
+      "render"
     ];
     shell = pkgs.zsh;
   };

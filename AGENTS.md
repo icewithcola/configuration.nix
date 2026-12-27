@@ -77,7 +77,8 @@ replaces the former `GEMINI.md`.
 - xrdp listens on TCP 3389 and starts XFCE with a dedicated D-Bus session.
   The local X server and graphical login remain disabled. RDP uses existing
   system-account passwords; no credentials are declared here.
-- NetworkManager owns bridge `br-cm` and enslaves `enp8s0`; do not alter those
+- NetworkManager declares `enp8s0` as the main LAN with the DN42 next hop
+  and `enp7s0f1` as the sole physical port of `br-cm` (2026-12-24); do not alter those
   settings remotely without a confirmed recovery path. The global firewall is
   disabled; Tailscale enables nftables and trusts `tailscale0` when routing.
 - Runs SSH, Docker (rootless support enabled), libvirt, Incus bridged to

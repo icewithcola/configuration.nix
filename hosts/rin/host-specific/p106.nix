@@ -18,5 +18,6 @@
   services.xserver.videoDrivers = [ "nvidia" ];
   environment.systemPackages = [
     pkgs.nvitop
+    pkgs.vulkan-tools
   ];
 }

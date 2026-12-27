@@ -29,7 +29,7 @@
       cu = {
         host = "rin";
         secretFile = config.age.secrets.ddns-token.path;
-        interface = "enp7s0f0";
+        interface = "enp8s0";
         recordId = "c458e5e1fcbea062d8713af43c75de71";
       };
     };

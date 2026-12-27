@@ -10,6 +10,15 @@ in
     dev = true;
   };
 
+  programs.chromium = {
+    enable = true;
+    commandLineArgs = [
+      "--enable-unsafe-webgpu"
+      "--enable-features=Vulkan"
+      "--ignore-gpu-blocklist"
+    ];
+  };
+
   # Replace the legacy links into ~/.local/state/proxy-update. Home Manager's
   # backupFileExtension does not handle existing symlinks.
   xdg.configFile."systemd/user/proxy-update.service".force = true;
