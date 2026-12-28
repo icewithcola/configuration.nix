@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-12-26** for `kagura-notebook` fingerprint authentication.
+Last reviewed: **2026-12-28** for `emilia` Garage v2 object storage.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -13,8 +13,8 @@ defaults are in `common.nix`; shared user configuration is managed by Home
 Manager in `home/`.
 
 Agenix secrets are explicitly selected per host in `secrets/default.nix`;
-unknown hosts receive none by default. Emilia only receives `tailscale-emilia`,
-since its identity is not a recipient of the shared secrets. Nix includes the
+unknown hosts receive none by default. Emilia only receives `tailscale-emilia`
+and `garage-env`, since its identity is not a recipient of the shared secrets. Nix includes the
 GitHub token only where that secret is declared, and TLS secrets are restricted
 to rin. Recipient declarations remain in `secrets/secrets.nix`.
 
@@ -138,10 +138,23 @@ replaces the former `GEMINI.md`.
 
 - Headless VPS using GRUB on `/dev/vda`, ext4 root, static IPv4/IPv6 on
   `ens18`, and no global firewall.
-- Runs SSH, iSCSI configuration, and Tailscale as a tagged global relay/exit
-  node on port 32457.
-- The iSCSI fileio backing image at `/mnt/data/iscsi.img` is configured as
-  200 GiB, matching its existing size on the server.
+- Runs SSH, Garage v2 (`pkgs.garage_2`, currently 2.6.0), iSCSI configuration,
+  and Tailscale as a tagged global relay/exit node on port 32457.
+- Garage serves the S3 API only on Tailscale (`100.79.31.14:3900`, region
+  `garage`), with loopback-only RPC (`127.0.0.1:3901`) and admin
+  (`127.0.0.1:3903`), `s3_web` disabled, LMDB (`replication_factor = 1`,
+  `compression_level = "none"`), and storage under `/mnt/data/garage/{data,meta}`
+  owned by a static `garage:garage` system user. Secrets (`GARAGE_RPC_SECRET`,
+  `GARAGE_ADMIN_TOKEN`) come from agenix `garage-env` (`0400`). It shares the
+  `/mnt/data` mount-guard and 120-second `tailscale0` (`100.79.31.14`) wait with
+  iSCSI; `garage-prepare` creates `/mnt/data/garage/{meta,data}` only when
+  `/mnt/data` is mounted. Deployment and initial `sudo garage`
+  layout/bucket/key setup on `emilia` are pending.
+- iSCSI remains enabled for the migration transition with relaxed `node_acls`
+  timeouts (`dataout_timeout = 30`, `nopin_timeout = 30`,
+  `nopin_response_timeout = 60`). The iSCSI fileio backing image at
+  `/mnt/data/iscsi.img` is configured as 200 GiB, matching its existing size on
+  the server.
 - `/mnt/data` retains `nofail` so a missing data disk does not prevent boot.
   iSCSI requires that mount and an existing backing image, orders after Tailscale
   autoconnect, and waits up to 120 seconds for `100.79.31.14` on `tailscale0`.

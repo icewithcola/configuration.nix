@@ -17,6 +17,7 @@ in
   "tailscale-kagura-notebook.age".publicKeys = users;
   "tailscale-rin.age".publicKeys = users;
   "tailscale-emilia.age".publicKeys = [ kagura-emilia ];
+  "garage-env.age".publicKeys = users ++ [ kagura-emilia ];
   "wireguard-dn42.age" = {
     publicKeys = users;
     mode = "644";

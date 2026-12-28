@@ -86,7 +86,12 @@
                       write_protect = false;
                     }
                   ];
-                  attributes.authentication = 0;
+                  attributes = {
+                    authentication = 0;
+                    dataout_timeout = 30;
+                    nopin_timeout = 30;
+                    nopin_response_timeout = 60;
+                  };
                 }
               ];
               parameter_dict = {
