@@ -41,7 +41,7 @@ if re.search(r'^\*nat\s*$', rules, re.M):
     raise SystemExit('An unmanaged NAT table exists in before.rules; merge it manually.')
 
 forward = '''# BEGIN DN42 FILTER
--A ufw-before-forward -i ens5 -o tailscale0 -d 100.112.3.53/32 -p udp -m multiport --dports 20994,23310 -m conntrack --ctstate DNAT -j ACCEPT
+-A ufw-before-forward -i ens5 -o tailscale0 -d 100.112.3.53/32 -p udp -m multiport --dports 20994,22790,23310 -m conntrack --ctstate DNAT -j ACCEPT
 # END DN42 FILTER
 '''
 filter_start = rules.index('*filter\n')
@@ -52,8 +52,8 @@ rules = rules.rstrip() + '''
 *nat
 :PREROUTING ACCEPT [0:0]
 :POSTROUTING ACCEPT [0:0]
--A PREROUTING -i ens5 -d 10.0.0.12/32 -p udp -m multiport --dports 20994,23310 -j DNAT --to-destination 100.112.3.53
--A POSTROUTING -o tailscale0 -d 100.112.3.53/32 -p udp -m multiport --dports 20994,23310 -m conntrack --ctstate DNAT --ctorigdst 10.0.0.12 -j SNAT --to-source 100.82.71.15
+-A PREROUTING -i ens5 -d 10.0.0.12/32 -p udp -m multiport --dports 20994,22790,23310 -j DNAT --to-destination 100.112.3.53
+-A POSTROUTING -o tailscale0 -d 100.112.3.53/32 -p udp -m multiport --dports 20994,22790,23310 -m conntrack --ctstate DNAT --ctorigdst 10.0.0.12 -j SNAT --to-source 100.82.71.15
 COMMIT
 # END DN42 NAT
 '''
@@ -99,6 +99,6 @@ if ! ufw reload; then
 fi
 
 echo "Installed. Backup: $backup_dir"
-echo 'Ensure Tencent permits inbound UDP 20994 and 23310.'
+echo 'Ensure Tencent permits inbound UDP 20994, 22790 and 23310.'
 echo 'Keep original DDNS endpoints as primary; use these if direct IPv6 is unreliable.'
-echo 'Optional IPv4 endpoints: cryolitia=43.142.121.166:20994; ggh=43.142.121.166:23310.'
+echo 'Optional IPv4 endpoints: cryolitia=43.142.121.166:20994; asai=43.142.121.166:22790; ggh=43.142.121.166:23310.'

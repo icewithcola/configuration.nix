@@ -185,7 +185,7 @@ in
                   reject;
               };
 
-              import limit 1000 action block;
+              import limit 3000 action block;
             };
 
             ipv6 {

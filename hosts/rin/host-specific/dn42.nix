@@ -23,6 +23,20 @@
         };
       };
 
+      "asai" = {
+        asn = 4242422790;
+        wireguard = {
+          PublicKey = "VnwnNOegbthY36PkitS24AtwN/t6BXcRfYCkogJLqQg=";
+          mtu = 1420;
+          EndPoint = {
+            HostName = "sh01.dn42.asai.network";
+            Port = "54001";
+            MyIP = "fe80::2323:2791/127";
+            PeerIP = "fe80::2323:2790/127";
+          };
+        };
+      };
+
       "ggh" = {
         asn = 4242423310;
         wireguard = {

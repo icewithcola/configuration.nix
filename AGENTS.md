@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed: **2026-12-28** for `emilia` iSCSI decommissioning (Garage v2 active).
+Last reviewed **2026-12-30** for the rin DN42 asai peer.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -121,9 +121,13 @@ replaces the former `GEMINI.md`.
   persistent BIRD include under `/var/lib/dn42-roa/`, and reloads BIRD.
   The repository snapshot seeds the file only on first activation. IPv6 BGP
   import tables allow automatic route revalidation. Deployment is pending.
+- BIRD limits imports per DN42 peer to 3000 IPv4 and 9000 IPv6 routes.
+- The asai DN42 peer (AS4242422790) uses UDP 22790. On 2026-12-30 rin
+  showed the new import limits, a working tunnel, a BGP TCP connection and
+  IPv6 routes via asai. Optional Tencent relay setup for this port is pending.
 - `scripts/setup-tencent-dn42-relay.sh` manages an external Debian/UFW relay
-  on `tencent-sh` to rin over Tailscale, for the cryolitia and ggh peers. It is
-  separate from the flake and requires explicit `--apply`. Applied on 2026-11-29;
+  on `tencent-sh` to rin over Tailscale, for cryolitia, ggh and asai. It is
+  separate from the flake and requires explicit `--apply`. Applied for cryolitia and ggh on 2026-11-29;
   public UDP probes confirmed ingress and forwarding onto Tailscale for both
   ports. The original DDNS endpoint remains the primary connection; these
   IPv4 endpoints are optional alternatives for peers with IPv6 connectivity
