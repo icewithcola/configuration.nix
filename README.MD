@@ -13,6 +13,6 @@ niri = home + nixos
 
 ## DN42
 
-The original DDNS connection remains primary. An optional public IPv4 relay
-through `tencent-sh` and Tailscale supports peers with IPv6 connectivity problems.
-See the [DN42 architecture README](docs/dn42/README.md).
+The DN42 configuration supports independent WireGuard and BIRD2 sessions on
+`rin` and `tencent-sh`, linked by iBGP over a direct CU WireGuard tunnel.
+See the [DN42 deployment guide](docs/dn42/README.md) for migration status.

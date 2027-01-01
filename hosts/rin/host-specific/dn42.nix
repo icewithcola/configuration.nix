@@ -1,11 +1,13 @@
 { config, ... }:
+let
+  topology = import ../../../dn42/topology.nix;
+in
 {
   kagura.dn42 = {
     enable = true;
-    asn = 4242422323;
-    routerIp = "fdcb:dded:cbcc::1";
-    routerId = "192.168.149.167";
-    subnet = "fdcb:dded:cbcc::/48";
+    inherit (topology) asn subnet;
+    inherit (topology.rin) routerId routerIp;
+    corePublicKey = topology.tencent.publicKey;
 
     wireguard.PrivateKey = config.age.secrets.wireguard-dn42.path;
 

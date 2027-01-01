@@ -96,6 +96,8 @@
         }
       );
 
+      packages.${system}.dn42-tencent = import ./dn42/tencent.nix { inherit pkgs; };
+
       formatter.${system} = pkgs.nixfmt-tree;
 
       # For MacOS for work

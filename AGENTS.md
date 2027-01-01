@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed **2026-12-30** for the rin DN42 asai peer.
+Last reviewed **2027-01-01** for the DN42 dual-router configuration.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -124,16 +124,19 @@ replaces the former `GEMINI.md`.
 - BIRD limits imports per DN42 peer to 3000 IPv4 and 9000 IPv6 routes.
 - The asai DN42 peer (AS4242422790) uses UDP 22790. On 2026-12-30 rin
   showed the new import limits, a working tunnel, a BGP TCP connection and
-  IPv6 routes via asai. Optional Tencent relay setup for this port is pending.
-- `scripts/setup-tencent-dn42-relay.sh` manages an external Debian/UFW relay
-  on `tencent-sh` to rin over Tailscale, for cryolitia, ggh and asai. It is
-  separate from the flake and requires explicit `--apply`. Applied for cryolitia and ggh on 2026-11-29;
-  public UDP probes confirmed ingress and forwarding onto Tailscale for both
-  ports. The original DDNS endpoint remains the primary connection; these
-  IPv4 endpoints are optional alternatives for peers with IPv6 connectivity
-  problems. Existing peer settings remain unchanged; real WireGuard/BGP
-  verification through the relay is pending until a peer chooses it. See
-  `docs/dn42/README.md` for architecture. Keep IP addresses out of DN42 READMEs.
+  IPv6 routes via asai.
+- The Debian `tencent-sh` node has a standalone deployment bundle
+  (`nix build .#dn42-tencent`) for local WireGuard termination and BIRD2.
+  It initially has no external peers. Both nodes share AS4242422323 and
+  `dn42/bird.nix`. Only rin originates the aggregate. The direct backbone
+  uses CU (`enp8s0`) to Tencent UDP 23230, with IPv6 iBGP inside WireGuard.
+  The cloud public key in `dn42/topology.nix` is null until provisioning,
+  keeping the backbone disabled on rin. Preserve the LAN next hop.
+- Deployment and handshake, routing and withdrawal tests are pending.
+  The live legacy UFW relay for cryolitia and ggh was still present on
+  2027-01-01. Only explicit `--apply` in the new Debian installer removes it.
+  Keep Tailscale management available. See `docs/dn42/README.md` and keep
+  IP addresses out of DN42 READMEs.
 - Uses `nvidiaPackages.legacy_580`, a custom `memmap` boot parameter, and a
   oneshot service enabling C3/C6 CPU idle states. Treat kernel, driver, and
   boot changes as one compatibility unit.

@@ -46,6 +46,12 @@ in
       };
     };
 
+    corePublicKey = mkOption {
+      type = types.nullOr (types.strMatching "[A-Za-z0-9+/]{43}=");
+      default = null;
+      description = "Public key of the tencent-sh DN42 router. Null disables the backbone.";
+    };
+
     peers = mkOption {
       type = types.attrsOf (types.submodule (import ./peer.nix { inherit lib; }));
       default = { };

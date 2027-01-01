@@ -1,65 +1,78 @@
-# DN42 architecture
+# DN42 dual-router deployment
 
-`rin` is our DN42 router. It terminates WireGuard tunnels and runs BIRD for
-BGP peering and route filtering. The original DDNS endpoint remains the
-primary way for peers to connect.
+Both routers use AS4242422323. The original DDNS endpoint and existing peers
+stay on rin. A peer can choose either node or negotiate two independent
+WireGuard and eBGP sessions. Each node has its own key. Use distinct link
+addresses for simultaneous sessions.
 
-For peers with unreliable or unavailable public IPv6 connectivity,
-`tencent-sh` provides an optional public IPv4 endpoint. It forwards encrypted
-WireGuard UDP over Tailscale to the same router.
-
-## Connection paths
+**Pending deployment.** The cloud peer set starts empty. The old UFW relay
+remains live until the Debian installer is applied. A null Tencent public key
+keeps the backbone disabled on rin.
 
 ```mermaid
 flowchart LR
-    peer[DN42 peer] -->|Primary: original DDNS endpoint|rin[rin: WireGuard and BIRD]
-    peer -->|Optional: public IPv4 UDP|relay[tencent-sh: UDP relay]
-    relay -->|Encrypted WireGuard UDP over Tailscale|rin
+    A[Peer A] <-->|WireGuard and eBGP| R[rin]
+    R <-->|CU direct WireGuard and iBGP| T[tencent-sh]
+    T <-->|WireGuard and eBGP| B[Peer B]
 ```
 
-| Component | Role |
-| --- | --- |
-| `rin` | Owns the WireGuard tunnels, keys, BGP sessions, and DN42 routing policy. |
-| Original DDNS endpoint | Provides the normal direct connection to `rin`. |
-| `tencent-sh` | Relays UDP for peers that need an IPv4 alternative. |
-| Tailscale | Connects the relay to `rin` over the private tailnet. |
+## Routing
 
-The relay uses destination and source NAT so replies return through it.
-WireGuard remains encrypted between the DN42 peer and `rin`; the relay does
-not need WireGuard private keys and does not run BGP. Each peer has a dedicated
-WireGuard interface and relay port.
+- [Topology](../../dn42/topology.nix) defines the backbone and Tencent peers.
+  [Rin peers](../../hosts/rin/host-specific/dn42.nix) retain their existing
+  ports and endpoints. Rin initiates UDP 23230 over CU with a 25-second
+  keepalive. A mark on the outer packets prevents fallback to the CM bridge.
+  Keep Tailscale available for management.
+- [BIRD policy](../../dn42/bird.nix) exchanges IPv6 routes with next-hop self.
+  Rin originates the aggregate and retains the LAN next hop. Tencent learns
+  the aggregate only over iBGP and withdraws it when that session fails.
+  Its host route stays internal. Both nodes validate external IPv6 routes
+  against local ROAs. The backbone and cloud peer sessions carry IPv6 only.
+- WireGuard automatic routes are disabled in dual-router mode. BIRD chooses
+  the path for learned prefixes. Check for stale dummy and broad WireGuard
+  routes after activation.
 
-Public IPv4 is only the transport for the alternative path. DN42 IPv6 traffic
-still travels inside the WireGuard tunnel.
+## First deployment
 
-## Choosing a path
+1. Keep independent management access and verify the CU path, unused
+   addresses and Tencent endpoint. Allow UDP 23230 in the cloud security
+   group. Keep BGP inside the tunnels.
+2. Run `nix build .#dn42-tencent` and copy the contents of the result into
+   a fresh root-owned directory on tencent-sh. On Debian install bird2,
+   wireguard-tools, iproute2, iptables, ufw, python3, curl and gawk.
+   Review any existing BIRD and UFW configuration.
+3. Run `./setup --keygen` on Tencent as root. It reuses an existing key and
+   prints only the public key. Set `tencent.publicKey` in the topology to
+   that value. On rin obtain the existing public key using
+   `sudo wg show dn42-asai public-key`.
+4. On Tencent run `./setup --check "$RIN_PUBLIC_KEY"` with that public key.
+   Inspect the rule diff. Explicit `./setup --apply "$RIN_PUBLIC_KEY"`
+   installs the bundle, restarts WireGuard and BIRD, enables IPv6 forwarding,
+   opens configured UDP ports and removes the managed relay blocks.
+   Check the old entries are gone from `iptables-save -t nat`.
+5. Evaluate and dry-build rin before activating the new generation.
+   Check `wg show dn42-core`, `birdc show protocols all backbone` and
+   `birdc show route protocol backbone` on both nodes. Verify reachability,
+   MTU, CU egress and existing peers. Test withdrawal with
+   `birdc disable backbone` on Tencent, inspect the aggregate, then restore
+   with `birdc enable backbone`.
+6. For rollback restore the preceding rin generation, stop the new cloud
+   WireGuard units and timer, restore saved BIRD and UFW files and forwarding
+   setting from the printed backup directory, remove the new sysctl override,
+   reload UFW and restart prior services. Verify live NAT rules.
 
-- Keep using the original DDNS endpoint when direct connectivity works.
-- If a peer has IPv6 connectivity problems, that peer can select its assigned
-  IPv4 relay endpoint and initiate a WireGuard handshake. The same tunnel keys,
-  tunnel addresses, and BGP settings apply on either path.
+## Adding a Tencent peer
 
-The relay is an additional connection option. Existing peer configurations
-remain unchanged, and there is no automatic endpoint failover. After a peer
-connects through the relay, `rin` learns that path from authenticated WireGuard
-packets and returns traffic through it. Its configured direct peer endpoints
-remain available at interface startup.
-
-## Configuration locations
-
-- [Router and peer configuration](../../hosts/rin/host-specific/dn42.nix)
-- [Shared WireGuard and BIRD service](../../services/dn42.nix)
-- [DN42 options](../../nixosOptions/dn42/default.nix)
-- [External relay installer](../../scripts/setup-tencent-dn42-relay.sh)
-
-The router is managed by the NixOS flake. The external relay runs Debian with
-UFW and is managed separately by the installer. Its default `--check` mode
-validates the proposed rules; `--apply` installs them with backups. Cloud
-firewall rules and tailnet policy must permit the relay traffic.
+Add a `tencent.peers` entry following the rin peer fields. Omit the remote
+hostname and port for a passive listener. Check the ASN-derived port and
+security group, rebuild into a fresh directory and repeat check and apply.
+Applying restarts all managed cloud tunnels. To retire a peer, disable its
+wg-quick unit, remove its configuration and close its UFW and cloud ports
+before applying the smaller bundle.
 
 ## ROA updates
 
-`dn42-roa-update.timer` on `rin` fetches the IPv6 ROA list from Burble hourly,
+`dn42-roa-update.timer` on each provisioned node fetches the IPv6 ROA list from Burble hourly,
 with an additional run five minutes after boot. The updater validates the
 download and candidate BIRD configuration before replacing the persistent
 include file under `/var/lib/dn42-roa/` and reloading BIRD. Its BGP IPv6 import
@@ -69,7 +82,7 @@ The checked-in ROA snapshot seeds the persistent file on first activation.
 Later activations preserve the downloaded list, and failed updates retain the
 previous list. Routine updates need no Git operation or system rebuild.
 
-To request an immediate update and inspect the result, run on `rin`:
+To request an immediate update and inspect the result, run on either node:
 
 ```sh
 sudo systemctl start dn42-roa-update.service
