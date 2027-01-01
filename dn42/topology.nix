@@ -15,7 +15,7 @@
     link = "fe80::2";
     endpoint = "43.142.121.166";
     # Set only after provisioning on tencent-sh. Never put private keys here.
-    publicKey = null;
+    publicKey = "/ktXdTPZclEwEyN5BzbTZ3JT8OuXTqdbZjbnFyedb00=";
     # External sessions are opt-in, using the same fields as rin's peers.
     peers = { };
   };

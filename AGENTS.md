@@ -130,13 +130,12 @@ replaces the former `GEMINI.md`.
   It initially has no external peers. Both nodes share AS4242422323 and
   `dn42/bird.nix`. Only rin originates the aggregate. The direct backbone
   uses CU (`enp8s0`) to Tencent UDP 23230, with IPv6 iBGP inside WireGuard.
-  The cloud public key in `dn42/topology.nix` is null until provisioning,
-  keeping the backbone disabled on rin. Preserve the LAN next hop.
-- Deployment and handshake, routing and withdrawal tests are pending.
-  The live legacy UFW relay for cryolitia and ggh was still present on
-  2027-01-01. Only explicit `--apply` in the new Debian installer removes it.
-  Keep Tailscale management available. See `docs/dn42/README.md` and keep
-  IP addresses out of DN42 READMEs.
+  The cloud public key is set in `dn42/topology.nix`. Preserve the LAN next hop.
+- On 2027-01-01 tencent-sh was provisioned with the backbone only. The old
+  DN42 relay rules were removed. A UDP probe from rin reached the listener
+  over CU. Rin activation, live handshake, routing and withdrawal tests are
+  pending. Keep Tailscale management available. See `docs/dn42/README.md`
+  and `docs/dn42/peering.md`. Keep IP addresses out of DN42 READMEs.
 - Uses `nvidiaPackages.legacy_580`, a custom `memmap` boot parameter, and a
   oneshot service enabling C3/C6 CPU idle states. Treat kernel, driver, and
   boot changes as one compatibility unit.

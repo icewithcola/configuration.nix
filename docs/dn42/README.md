@@ -5,9 +5,12 @@ stay on rin. A peer can choose either node or negotiate two independent
 WireGuard and eBGP sessions. Each node has its own key. Use distinct link
 addresses for simultaneous sessions.
 
-**Pending deployment.** The cloud peer set starts empty. The old UFW relay
-remains live until the Debian installer is applied. A null Tencent public key
-keeps the backbone disabled on rin.
+[Peer information template](peering.md) includes both public keys and the
+per-peer port allocation convention.
+
+On 2027-01-01 the Debian node was provisioned with the backbone only.
+The old UFW relay was removed and a CU UDP probe reached the listener.
+Rin activation and live WireGuard and BGP verification are pending.
 
 ```mermaid
 flowchart LR
