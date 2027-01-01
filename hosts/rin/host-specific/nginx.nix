@@ -5,8 +5,43 @@
 }:
 let
   baseName = "home.lolicon.cyou";
+  meslo = "${pkgs.meslo-lgs-nf}/share/fonts/truetype/MesloLGS NF";
+  # Zellij 0.46 exposes its xterm.js instance after login. Wait for both
+  # faces before measuring cells so WebGL doesn't cache fallback glyphs.
+  terminalFont = pkgs.writeText "terminal-font.js" ''
+    const container = document.getElementById("terminal");
+    const observer = new MutationObserver(async () => {
+      const term = window.term;
+      if (!term) return;
+      observer.disconnect();
+      const faces = await Promise.all([
+        new FontFace("MesloLGS NF", "url(/meslo.ttf)").load(),
+        new FontFace("MesloLGS NF", "url(/meslo-bold.ttf)", { weight: "700" }).load(),
+      ]);
+      for (const face of faces) document.fonts.add(face);
+      term.options.fontFamily = '"MesloLGS NF", monospace';
+      window.dispatchEvent(new Event("resize"));
+    });
+    observer.observe(container, { childList: true });
+  '';
+  tailnetHTTPS = {
+    addr = "100.112.3.53";
+    port = 443;
+    ssl = true;
+  };
 in
 {
+  # Binding to the Tailscale address alone doesn't restrict the ingress interface.
+  networking.nftables.tables.tailnet_https = {
+    family = "inet";
+    content = ''
+      chain input {
+        type filter hook input priority filter; policy accept;
+        iifname != "tailscale0" ip daddr ${tailnetHTTPS.addr} tcp dport ${toString tailnetHTTPS.port} drop
+      }
+    '';
+  };
+
   # nginx binds to the Tailscale IP (100.112.3.53), so it must wait for
   # tailscaled to bring up the tailscale0 interface before starting.
   # tailscaled.service alone is not enough — the interface may not have an IP yet.
@@ -189,13 +224,7 @@ in
         ];
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
-        listen = [
-          {
-            addr = "100.112.3.53";
-            port = 443;
-            ssl = true;
-          }
-        ];
+        listen = [ tailnetHTTPS ];
         locations."/" = {
           proxyPass = "http://127.0.0.1:37514/";
           proxyWebsockets = true;
@@ -210,6 +239,29 @@ in
             client_max_body_size 2G;
 
             error_page 497 https://$host:$server_port$request_uri;
+          '';
+        };
+      };
+
+      "zellij" = {
+        serverName = "term.${baseName}";
+        onlySSL = true;
+        listen = [ tailnetHTTPS ];
+        sslCertificate = config.age.secrets.loli-cer.path;
+        sslCertificateKey = config.age.secrets.loli-priv.path;
+        locations."= /meslo.ttf".extraConfig = ''alias "${meslo} Regular.ttf";'';
+        locations."= /meslo-bold.ttf".extraConfig = ''alias "${meslo} Bold.ttf";'';
+        locations."= /terminal-font.js".alias = terminalFont;
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:8082";
+          proxyWebsockets = true;
+          extraConfig = ''
+            proxy_set_header Accept-Encoding "";
+            sub_filter '</body>' '<script type="module" src="/terminal-font.js"></script></body>';
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_buffering off;
+            proxy_read_timeout 3600s;
           '';
         };
       };

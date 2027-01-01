@@ -19,6 +19,18 @@ in
     ];
   };
 
+  systemd.user.services.zellij-web = {
+    Unit.Description = "Zellij web terminal";
+    Service = {
+      # Web sessions have no parent terminal to supply terminfo settings.
+      Environment = [ "TERM=xterm-256color" ];
+      ExecStart = "${lib.getExe pkgs.zellij} web --start --ip 127.0.0.1 --port 8082";
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
   # Replace the legacy links into ~/.local/state/proxy-update. Home Manager's
   # backupFileExtension does not handle existing symlinks.
   xdg.configFile."systemd/user/proxy-update.service".force = true;

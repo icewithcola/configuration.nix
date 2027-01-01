@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed **2027-01-01** for rin DN42 read-only access.
+Last reviewed **2027-01-01** for rin Zellij Web access.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -113,6 +113,13 @@ replaces the former `GEMINI.md`.
   Checks use `br-cm`; successful runs upload combined selections to Cloudflare
   KV using the checkout's runtime `.env`. User lingering keeps it running after
   logout.
+- Zellij Web runs as kagura's lingering Home Manager user service on
+  `127.0.0.1:8082`. nginx proxies `term.home.lolicon.cyou` with WebSockets.
+  The shared Telegram and terminal HTTPS listener on `100.112.3.53:443`
+  accepts ingress only on `tailscale0` via nftables. Keep terminal session
+  sharing opt-in. Create per-device tokens as kagura with
+  `zellij web --create-token --token-name <device>` and keep them out of Git.
+  Deployment, DNS and certificate verification, and live login are pending.
 - Is a Tailscale exit node and advertises `192.168.114.0/24` and `fd00::/8`.
   nginx includes Tailscale-only HTTPS listener(s), waits for `tailscale0`, and
   uses agenix TLS material. DN42 uses WireGuard peers and BIRD route filters.

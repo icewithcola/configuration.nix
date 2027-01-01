@@ -89,6 +89,7 @@
 
   users.users.kagura = {
     isNormalUser = true;
+    linger = true;
     home = "/home/kagura";
     extraGroups = [
       "wheel"
