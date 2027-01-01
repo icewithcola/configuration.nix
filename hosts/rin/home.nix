@@ -52,9 +52,9 @@ in
   };
 
   systemd.user.timers.proxy-update = {
-    Unit.Description = "Update selected proxy providers hourly";
+    Unit.Description = "Update selected proxy providers every three hours";
     Timer = {
-      OnCalendar = "hourly";
+      OnCalendar = "*-*-* 00/3:00:00";
       OnStartupSec = "5min";
       Persistent = true;
       RandomizedDelaySec = "30s";

@@ -109,7 +109,7 @@ replaces the former `GEMINI.md`.
   is agenix-managed for `hass`, encrypted only to rin's existing `kagura-nas`
   recipient. The dashboard's `网络` view shows WAN rates and daily/monthly usage.
 - Runs the local `clash_config/proxy-checker/run.sh` as `kagura` with a Home
-  Manager user timer, hourly and five minutes after the user manager starts.
+  Manager user timer, every three hours and five minutes after user manager startup.
   Checks use `br-cm`; successful runs upload combined selections to Cloudflare
   KV using the checkout's runtime `.env`. User lingering keeps it running after
   logout.
