@@ -1,11 +1,12 @@
 # DN42 Peering · AS4242422323
 
-可选上海腾讯云 IPv4 或家庭联通 IPv6，也可以双接。每个节点独立终结 WireGuard
+可选上海腾讯云（IPv4 / IPv6）或家庭联通（IPv6），也可以双接。每个节点独立终结 WireGuard
 和 eBGP。公网地址只用于 WireGuard，隧道内交换 DN42 IPv6 路由。
 
 ## 可直接发给对方的消息
 
 选定节点后保留对应的配置块，替换尖括号里的字段。双接时分别填写两组隧道地址。
+腾讯云的两个公网地址共用同一个公钥和端口，每条隧道选择一个 Endpoint。
 
 ```text
 你好，我是 AS4242422323，想与你建立 DN42 IPv6 Peering。
@@ -17,8 +18,10 @@ Our prefix: fdcb:dded:cbcc::/48
 Protocol: WireGuard + eBGP (IPv6 unicast)
 Suggested MTU: 1380
 
-[Shanghai / Tencent Cloud / IPv4]
-Endpoint: 43.142.121.166:<our UDP port>
+[Shanghai / tencent-sh / Tencent Cloud / IPv4 + IPv6]
+Choose one endpoint:
+  IPv4: 43.142.121.166:<our UDP port>
+  IPv6: [2402:4e00:c033:b00:4e82:1192:e0f4:0]:<our UDP port>
 WireGuard public key: /ktXdTPZclEwEyN5BzbTZ3JT8OuXTqdbZjbnFyedb00=
 Our tunnel IPv6: <our Tencent link address>/127
 Your tunnel IPv6: <your Tencent link address>/127
@@ -35,6 +38,7 @@ Your tunnel IPv6: <your rin link address>/127
 ```text
 Your ASN:
 Preferred node: tencent-sh / rin / both
+Preferred transport for tencent-sh: IPv4 / IPv6
 Your location and network:
 WireGuard public key:
 Endpoint (hostname or IP and UDP port):

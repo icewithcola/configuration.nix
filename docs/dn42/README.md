@@ -30,7 +30,8 @@ flowchart LR
   Rin originates the aggregate and retains the LAN next hop. Tencent learns
   the aggregate only over iBGP and withdraws it when that session fails.
   Its host route stays internal. Both nodes validate external IPv6 routes
-  against local ROAs. The backbone and cloud peer sessions carry IPv6 only.
+  against local ROAs. Tencent peers can use public IPv4 or IPv6 for
+  WireGuard. The CU backbone uses public IPv4. Both carry DN42 IPv6 routes.
 - WireGuard automatic routes are disabled in dual-router mode. BIRD chooses
   the path for learned prefixes. Check for stale dummy and broad WireGuard
   routes after activation.
