@@ -19,6 +19,24 @@ flowchart LR
     T <-->|WireGuard and eBGP| B[Peer B]
 ```
 
+## Read-only monitoring on rin
+
+After activation, start a fresh login session as `kagura` to pick up the
+`dn42-monitor` group and the Home Manager commands.
+
+```sh
+wg show
+wg show all latest-handshakes
+wg show dn42-asai transfer
+birdc show protocols
+birdc show route protocol backbone count
+```
+
+The WireGuard command invokes a fixed status helper via noninteractive sudo.
+The helper hides private and preshared keys and rejects dump output.
+The BIRD client connects to a separate server-restricted socket. Use
+`sudo wg` or `sudo birdc` for administration with the usual authentication.
+
 ## Routing
 
 - [Topology](../../dn42/topology.nix) defines the backbone and Tencent peers.

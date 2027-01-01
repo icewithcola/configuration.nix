@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed **2027-01-01** for the DN42 dual-router configuration.
+Last reviewed **2027-01-01** for rin DN42 read-only access.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -121,6 +121,10 @@ replaces the former `GEMINI.md`.
   persistent BIRD include under `/var/lib/dn42-roa/`, and reloads BIRD.
   The repository snapshot seeds the file only on first activation. IPv6 BGP
   import tables allow automatic route revalidation. Deployment is pending.
+- On rin, `host-specific/dn42-readonly.nix` provides kagura with a
+  passwordless WireGuard status helper and a restricted BIRD socket via
+  the dn42-monitor group. Activation and a fresh login are required.
+  Keep administrative BIRD access and WireGuard secrets out of these paths.
 - BIRD limits imports per DN42 peer to 3000 IPv4 and 9000 IPv6 routes.
 - The asai DN42 peer (AS4242422790) uses UDP 22790. On 2026-12-30 rin
   showed the new import limits, a working tunnel, a BGP TCP connection and
