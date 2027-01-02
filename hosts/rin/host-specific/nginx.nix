@@ -102,15 +102,10 @@ in
         locations."/".return = 444;
       };
 
-      # `forceSSL` redirects to the default HTTPS port, which would send
-      # clients to 443.  Keep these redirects explicit for the non-standard
-      # listeners instead.
       "http-to-https-21443" = {
         serverAliases = [
           "rin.${baseName}"
           "rin-cm.${baseName}"
-          "store.${baseName}"
-          "store-cm.${baseName}"
         ];
         locations."/".return = "301 https://$host:21443$request_uri";
       };
@@ -120,6 +115,7 @@ in
         locations."/".return = "301 https://$host:34512$request_uri";
       };
 
+      # All networks
       "immich" = {
         onlySSL = true;
         sslCertificate = config.age.secrets.loli-cer.path;
@@ -145,28 +141,7 @@ in
         };
       };
 
-      "store" = {
-        onlySSL = true;
-        serverAliases = [
-          "store.${baseName}"
-          "store-cm.${baseName}"
-        ];
-        sslCertificate = config.age.secrets.loli-cer.path;
-        sslCertificateKey = config.age.secrets.loli-priv.path;
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:18080/";
-          extraConfig = ''
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            proxy_http_version 1.1;
-            proxy_read_timeout 3600s;
-          '';
-        };
-      };
-
+      # Only intra network
       "home-assistant" = {
         onlySSL = true;
         serverName = "ha.${baseName}";
@@ -222,6 +197,29 @@ in
             client_max_body_size 2G;
 
             error_page 497 https://$host:$server_port$request_uri;
+          '';
+        };
+      };
+
+      # Here is restriced to tailnet
+      "store" = {
+        onlySSL = true;
+        serverAliases = [
+          "store.${baseName}"
+        ];
+        listen = [ tailnetHTTPS ];
+        sslCertificate = config.age.secrets.loli-cer.path;
+        sslCertificateKey = config.age.secrets.loli-priv.path;
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:18080/";
+          extraConfig = ''
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+
+            proxy_http_version 1.1;
+            proxy_read_timeout 3600s;
           '';
         };
       };
