@@ -1,7 +1,7 @@
 # Repository status and contributor guide
 
 Status is a configuration snapshot, not a statement about the live machines.
-Last reviewed **2027-01-01** for rin Zellij Web access.
+Last reviewed **2027-01-02** for rin Zellij Web tablet access.
 Refresh this section
 when the declared host topology, inputs, or pending work changes.
 
@@ -119,7 +119,10 @@ replaces the former `GEMINI.md`.
   accepts ingress only on `tailscale0` via nftables. Keep terminal session
   sharing opt-in. Create per-device tokens as kagura with
   `zellij web --create-token --token-name <device>` and keep them out of Git.
-  Deployment, DNS and certificate verification, and live login are pending.
+  Web access was reported working. The web service sets `TERM=xterm-256color`
+  and nginx serves MesloLGS NF for the browser. On touch screens nginx adds
+  CSS to expose Zellij's native Mobile UI switch even in desktop mode.
+  Deployment and iPad verification of the switch are pending.
 - Is a Tailscale exit node and advertises `192.168.114.0/24` and `fd00::/8`.
   nginx includes Tailscale-only HTTPS listener(s), waits for `tailscale0`, and
   uses agenix TLS material. DN42 uses WireGuard peers and BIRD route filters.

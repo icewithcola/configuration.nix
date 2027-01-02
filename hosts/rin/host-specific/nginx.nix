@@ -6,6 +6,15 @@
 let
   baseName = "home.lolicon.cyou";
   meslo = "${pkgs.meslo-lgs-nf}/share/fonts/truetype/MesloLGS NF";
+  # Wide touch screens with a desktop user agent miss Zellij's mobile
+  # detection. Expose its own switch without forcing single-pane mode.
+  mobileSwitch = pkgs.writeText "terminal-touch.css" ''
+    @media (any-pointer: coarse) {
+      body:not(.zj-mobile-active):not(.zj-mobile-standalone) #zj-mobile-return {
+        display: block !important;
+      }
+    }
+  '';
   # Zellij 0.46 exposes its xterm.js instance after login. Wait for both
   # faces before measuring cells so WebGL doesn't cache fallback glyphs.
   terminalFont = pkgs.writeText "terminal-font.js" ''
@@ -252,11 +261,13 @@ in
         locations."= /meslo.ttf".extraConfig = ''alias "${meslo} Regular.ttf";'';
         locations."= /meslo-bold.ttf".extraConfig = ''alias "${meslo} Bold.ttf";'';
         locations."= /terminal-font.js".alias = terminalFont;
+        locations."= /terminal-touch.css".alias = mobileSwitch;
         locations."/" = {
           proxyPass = "http://127.0.0.1:8082";
           proxyWebsockets = true;
           extraConfig = ''
             proxy_set_header Accept-Encoding "";
+            sub_filter '</head>' '<link rel="stylesheet" href="/terminal-touch.css"></head>';
             sub_filter '</body>' '<script type="module" src="/terminal-font.js"></script></body>';
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-Proto $scheme;
