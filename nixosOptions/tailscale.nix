@@ -77,22 +77,30 @@ in
       useRoutingFeatures = if useServerFeatures then "both" else "client";
       authKeyFile = cfg.authKeyFile;
 
-      extraUpFlags =
-        [ "--reset" ]
-        ++ optionals cfg.asExitNode [ "--advertise-exit-node" ]
-        ++ optionals (cfg.advertiseRoutes != [ ]) [ "--advertise-routes=${concatStringsSep "," cfg.advertiseRoutes}" ]
-        ++ optionals (cfg.advertiseTags != null) [ "--advertise-tags=${concatStringsSep "," (map (s: "tag:${s}") cfg.advertiseTags)}" ];
+      extraUpFlags = [
+        "--reset"
+      ]
+      ++ optionals cfg.asExitNode [ "--advertise-exit-node" ]
+      ++ optionals (cfg.advertiseRoutes != [ ]) [
+        "--advertise-routes=${concatStringsSep "," cfg.advertiseRoutes}"
+      ]
+      ++ optionals (cfg.advertiseTags != null) [
+        "--advertise-tags=${concatStringsSep "," (map (s: "tag:${s}") cfg.advertiseTags)}"
+      ];
 
-      extraSetFlags = optional (cfg.relayServerPort != null) "--relay-server-port=${toString cfg.relayServerPort}";
+      extraSetFlags = optional (
+        cfg.relayServerPort != null
+      ) "--relay-server-port=${toString cfg.relayServerPort}";
     };
 
     networking = mkIf useServerFeatures {
       nftables.enable = true;
       firewall = {
         trustedInterfaces = [ "tailscale0" ];
-        allowedUDPPorts =
-          [ config.services.tailscale.port ]
-          ++ optional (cfg.relayServerPort != null) cfg.relayServerPort;
+        allowedUDPPorts = [
+          config.services.tailscale.port
+        ]
+        ++ optional (cfg.relayServerPort != null) cfg.relayServerPort;
       };
     };
 
