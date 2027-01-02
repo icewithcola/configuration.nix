@@ -33,6 +33,19 @@ let
     });
     observer.observe(container, { childList: true });
   '';
+  lanHTTPS = {
+    addr = "192.168.114.167";
+    port = 443;
+    ssl = true;
+  };
+  vncHTTPS = lanHTTPS // {
+    port = 34512;
+  };
+  rejectUnknown = {
+    default = true;
+    rejectSSL = true;
+    extraConfig = "return 444;";
+  };
   tailnetHTTPS = {
     addr = "100.112.3.53";
     port = 443;
@@ -92,26 +105,35 @@ in
     recommendedGzipSettings = true;
     recommendedOptimisation = true;
 
-    # Virtual hosts
-    virtualHosts = {
-      "_" = {
-        default = true;
-        sslCertificate = config.age.secrets.loli-cer.path;
-        sslCertificateKey = config.age.secrets.loli-priv.path;
+    appendHttpConfig = ''
+      log_format by_site '$remote_addr - $remote_user [$time_local] '
+                         'host="$host" site="$server_name" port=$server_port '
+                         '"$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"';
+      access_log /var/log/nginx/access.log by_site;
+    '';
 
-        locations."/".return = 444;
+    virtualHosts = {
+      # Defaults are per address and port. Cover wildcard 80/21443 separately.
+      "_" = rejectUnknown;
+      "private-default" = rejectUnknown // {
+        serverName = "_";
+        listen = [
+          lanHTTPS
+          vncHTTPS
+          tailnetHTTPS
+        ];
       };
 
       "http-to-https-21443" = {
+        serverName = "rin.${baseName}";
         serverAliases = [
-          "rin.${baseName}"
           "rin-cm.${baseName}"
         ];
         locations."/".return = "301 https://$host:21443$request_uri";
       };
 
       "http-to-https-34512" = {
-        serverAliases = [ "vnc-int.${baseName}" ];
+        serverName = "vnc-int.${baseName}";
         locations."/".return = "301 https://$host:34512$request_uri";
       };
 
@@ -120,8 +142,8 @@ in
         onlySSL = true;
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
+        serverName = "rin.${baseName}";
         serverAliases = [
-          "rin.${baseName}"
           "rin-cm.${baseName}"
           "intra-immich.${baseName}"
         ];
@@ -147,13 +169,7 @@ in
         serverName = "ha.${baseName}";
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
-        listen = [
-          {
-            addr = "192.168.114.167";
-            port = 443;
-            ssl = true;
-          }
-        ];
+        listen = [ lanHTTPS ];
         locations."/" = {
           proxyPass = "http://127.0.0.1:18123/";
           proxyWebsockets = true;
@@ -171,18 +187,10 @@ in
 
       "kasmVNC" = {
         onlySSL = true;
-        serverAliases = [
-          "vnc-int.${baseName}"
-        ];
+        serverName = "vnc-int.${baseName}";
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
-        listen = [
-          {
-            addr = "192.168.114.167";
-            port = 34512;
-            ssl = true;
-          }
-        ];
+        listen = [ vncHTTPS ];
         locations."/" = {
           proxyPass = "https://192.168.23.132:8444/";
           proxyWebsockets = true;
@@ -204,9 +212,7 @@ in
       # Here is restriced to tailnet
       "store" = {
         onlySSL = true;
-        serverAliases = [
-          "store.${baseName}"
-        ];
+        serverName = "store.${baseName}";
         listen = [ tailnetHTTPS ];
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
@@ -226,9 +232,7 @@ in
 
       "telegram" = {
         onlySSL = true;
-        serverAliases = [
-          "tg.${baseName}"
-        ];
+        serverName = "tg.${baseName}";
         sslCertificate = config.age.secrets.loli-cer.path;
         sslCertificateKey = config.age.secrets.loli-priv.path;
         listen = [ tailnetHTTPS ];
